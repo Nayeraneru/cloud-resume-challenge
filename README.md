@@ -1,3 +1,12 @@
+## Agenda
+
+1. [Architecture](#architecture)
+2. [Tech stack](#tech-stack)
+3. [How the counter works](#how-the-counter-works)
+4. [Monitoring & alerting](#monitoring--alerting)
+5. [Security decisions](#security-decisions)
+6. [Testing](#testing)
+7. [CI/CD](#cicd) 
 # Cloud Resume Challenge — AWS
 
 A serverless personal resume site with a live visitor counter, built to the [Cloud Resume Challenge](https://cloudresumechallenge.dev/docs/the-challenge/aws/) spec: static frontend on S3/CloudFront, a Python Lambda + DynamoDB backend behind API Gateway, all provisioned as Terraform, deployed through GitHub Actions using OIDC, and monitored with CloudWatch alarms that page a Slack channel via SNS — no long-lived AWS credentials anywhere.
@@ -41,6 +50,8 @@ The static site (S3 + CloudFront), the counter API (API Gateway + Lambda + Dynam
 | API | API Gateway HTTP API | Cheaper and simpler than REST API for a single Lambda-proxy route |
 | Compute | Lambda, Python 3.12 | Pay-per-invocation, no idle server for a low-traffic personal site |
 | Data | DynamoDB, on-demand capacity | Traffic is unpredictable and low-volume; no capacity to provision or guess |
+| API testing | Postman, run in CI with Newman | Checks status, JSON shape, response time, count increments and the CORS header |
+| End-to-end testing | Cypress | Loads the deployed site in a real browser and checks that the counter renders, which also exercises CORS 
 | Monitoring & alerting | CloudWatch Alarms + SNS + Lambda → Slack webhook | Real-time incident visibility without a paid third-party monitoring tool |
 | IaC | Terraform | Reviewable, reproducible infra; no manual console drift |
 | CI/CD | GitHub Actions + OIDC federation | Short-lived, per-run AWS credentials — nothing stored in GitHub secrets |
@@ -103,7 +114,11 @@ Every layer of this stack was built with least privilege as the default, not an 
 - `main` requires a pull request before merge. Since the trust policy trusts anything landing on `main`, branch protection is what actually enforces review before a deploy can happen.
 - `concurrency` prevents two overlapping deploys from racing an `aws s3 sync --delete` against each other and leaving the bucket half-updated.
 
-**Known trade-off, not yet closed:** GitHub Actions are pinned to floating major-version tags (`@v6`) rather than a commit SHA, so a compromised upstream action could run with this role's permissions on the next trigger. Pinning to a SHA closes that gap at the cost of manually bumping versions.
+## Testing
+
+- **API tests (Postman):** `tests/postman/` validates `POST /count`: status, JSON shape, response time, that the count increases, and the CORS header for the CloudFront origin.
+- **End-to-end tests (Cypress):** `cypress/e2e/` loads the deployed site in a browser and checks that the visitor counter renders a number from the API.
+- **CI:** `tests.yml` runs both suites after each successful frontend deploy, so a broken site or API shows up as a failed run. Run locally with `npx cypress run` and `npx newman run tests/postman/visitor-counter.postman_collection.json -e tests/postman/prod.postman_environment.json`.
 
 ## CI/CD
 
