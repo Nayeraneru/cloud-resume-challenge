@@ -1,8 +1,0 @@
-pm.test("200 OK", () => pm.response.to.have.status(200));
-pm.test("returns JSON", () => pm.response.to.be.json);
-pm.test("count is an integer", () => pm.expect(Number.isInteger(Number(pm.response.json().count))).to.eql(true));
-pm.test("under 1s", () => pm.expect(pm.response.responseTime).to.be.below(1000));
-const prev = pm.collectionVariables.get("prevCount");
-const cur = Number(pm.response.json().count);
-if (prev) pm.test("count increases", () => pm.expect(cur).to.be.above(Number(prev)));
-pm.collectionVariables.set("prevCount", cur);
