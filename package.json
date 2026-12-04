@@ -1,0 +1,8 @@
+{
+  "name": "cloud-resume-challenge",
+  "private": true,
+  "devDependencies": {
+    "cypress": "^13.0.0",
+    "newman": "^6.0.0"
+  }
+}
